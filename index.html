@@ -112,6 +112,46 @@ nav button::after{content:"";position:absolute;left:14px;right:14px;bottom:6px;h
 nav button:hover{color:var(--bone)}
 nav button[aria-selected="true"]{color:var(--gold-bright)}
 nav button[aria-selected="true"]::after{transform:scaleX(1)}
+/* desktop: links em linha, sem burger */
+.nav-links{display:flex;align-items:center;gap:2px}
+.burger,.drawer-label,.nav-overlay{display:none}
+
+/* ---------- NAV MOBILE: menu hambúrguer + gaveta lateral ---------- */
+@media (max-width:820px){
+  .nav-inner{overflow:visible;gap:12px}
+  .brand{margin-right:auto;padding-right:0}
+  /* botão hambúrguer */
+  .burger{display:inline-flex;flex-direction:column;justify-content:center;gap:5px;
+    width:44px;height:42px;padding:0 10px;order:-1;position:relative;z-index:130;
+    background:rgba(194,161,78,.06);border:1px solid var(--line-strong);border-radius:9px;cursor:pointer}
+  .burger span{display:block;height:2px;width:100%;background:var(--gold);border-radius:2px;
+    transition:transform .32s var(--ease),opacity .2s}
+  .burger[aria-expanded="true"] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .burger[aria-expanded="true"] span:nth-child(2){opacity:0}
+  .burger[aria-expanded="true"] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  /* gaveta */
+  .nav-links{position:fixed;top:0;left:0;height:100vh;height:100dvh;width:min(82vw,320px);
+    flex-direction:column;align-items:stretch;gap:3px;padding:78px 16px 28px;
+    background:linear-gradient(180deg,var(--bg-2),var(--surface));
+    border-right:1px solid var(--line-strong);box-shadow:34px 0 70px rgba(0,0,0,.55);
+    transform:translateX(-100%);transition:transform .34s var(--ease);
+    z-index:120;overflow-y:auto;overscroll-behavior:contain}
+  .nav-links.open{transform:translateX(0)}
+  .drawer-label{display:block;font-family:'Spectral',serif;font-size:.64rem;letter-spacing:.24em;
+    text-transform:uppercase;color:var(--gold);opacity:.75;padding:0 12px 10px}
+  .nav-links button{width:100%;text-align:left;white-space:normal;padding:15px 16px;
+    font-size:1.08rem;border-radius:9px}
+  .nav-links button::after{display:none}
+  .nav-links button:hover{background:rgba(194,161,78,.07)}
+  .nav-links button[aria-selected="true"]{color:var(--gold-bright);background:rgba(194,161,78,.13)}
+  /* faixa kilim decorativa no topo da gaveta */
+  .nav-links::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;
+    background:repeating-linear-gradient(90deg,var(--wine-deep) 0 14px,var(--gold) 14px 20px,#414e35 20px 34px,var(--azul) 34px 40px,var(--wine) 40px 54px,var(--gold) 54px 60px);opacity:.85}
+  /* overlay escuro */
+  .nav-overlay{display:block;position:fixed;inset:0;z-index:110;background:rgba(10,7,5,.62);
+    backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .34s}
+  .nav-overlay.open{opacity:1;pointer-events:auto}
+}
 
 /* ---------- SECTIONS ---------- */
 main{position:relative;z-index:1}
@@ -283,16 +323,23 @@ footer .foot{margin-top:26px;font-family:'Spectral',serif;font-size:.72rem;lette
 
 <!-- ===================== NAV ===================== -->
 <nav aria-label="Navegação da proposta">
-  <div class="nav-inner" role="tablist">
+  <div class="nav-inner">
+    <button class="burger" aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="navlinks">
+      <span></span><span></span><span></span>
+    </button>
     <div class="brand">Vitsa Dragan<small>Prado · 1896</small></div>
-    <button role="tab" aria-selected="true" data-tab="inicio">A Vitsa</button>
-    <button role="tab" aria-selected="false" data-tab="carta">A Carta</button>
-    <button role="tab" aria-selected="false" data-tab="personagens">Personagens</button>
-    <button role="tab" aria-selected="false" data-tab="frentes">As Frentes</button>
-    <button role="tab" aria-selected="false" data-tab="eventos">Eventos</button>
-    <button role="tab" aria-selected="false" data-tab="visual">Identidade</button>
-    <button role="tab" aria-selected="false" data-tab="lexico">Léxico</button>
+    <div class="nav-links" id="navlinks" role="tablist">
+      <span class="drawer-label">Navegue a história</span>
+      <button role="tab" aria-selected="true" data-tab="inicio">A Vitsa</button>
+      <button role="tab" aria-selected="false" data-tab="carta">A Carta</button>
+      <button role="tab" aria-selected="false" data-tab="personagens">Personagens</button>
+      <button role="tab" aria-selected="false" data-tab="frentes">As Frentes</button>
+      <button role="tab" aria-selected="false" data-tab="eventos">Eventos</button>
+      <button role="tab" aria-selected="false" data-tab="visual">Identidade</button>
+      <button role="tab" aria-selected="false" data-tab="lexico">Léxico</button>
+    </div>
   </div>
+  <div class="nav-overlay" aria-hidden="true"></div>
 </nav>
 <div class="kilim" aria-hidden="true"></div>
 
@@ -625,10 +672,25 @@ footer .foot{margin-top:26px;font-family:'Spectral',serif;font-size:.72rem;lette
 </footer>
 
 <script>
+// --- Menu hambúrguer (mobile) ---
+const burger = document.querySelector('.burger');
+const navLinks = document.getElementById('navlinks');
+const overlay = document.querySelector('.nav-overlay');
+function setMenu(open){
+  navLinks.classList.toggle('open', open);
+  overlay.classList.toggle('open', open);
+  burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+burger.addEventListener('click', ()=>setMenu(!navLinks.classList.contains('open')));
+overlay.addEventListener('click', ()=>setMenu(false));
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') setMenu(false); });
+
 // --- Tab navigation ---
 const tabs = document.querySelectorAll('nav button[role="tab"]');
 const panels = document.querySelectorAll('section.tab');
 function activate(id){
+  setMenu(false); // fecha a gaveta ao escolher uma seção
   tabs.forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===id));
   panels.forEach(p=>p.classList.toggle('active', p.id===id));
   const panel = document.getElementById(id);
